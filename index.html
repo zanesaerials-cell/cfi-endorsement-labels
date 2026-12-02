@@ -17,6 +17,7 @@ h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;margin:0;line-hei
 h1{font-size:30px}h2{font-size:18px}
 header{padding:18px max(3vw,16px) 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
 header p{margin:0;color:var(--mute)}
+.sheet,.lbl{color-scheme:light}
 .wrap{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:18px;padding:12px max(3vw,16px) 40px;align-items:start}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.sheetcol{order:-1}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
@@ -29,7 +30,7 @@ textarea{min-height:110px;font-size:14px;line-height:1.4}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 .full{grid-column:1/-1}
 button{font:600 15px Barlow,sans-serif;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;min-height:40px;cursor:pointer}
-button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button.pri{background:#1d5fa8;border-color:#1d5fa8;color:#fff}
 button.ghost{border-color:transparent;background:transparent;color:var(--blue);padding:6px 8px}
 button.on{background:var(--mag);border-color:var(--mag);color:#fff}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -50,17 +51,18 @@ button.on{background:var(--mag);border-color:var(--mag);color:#fff}
 .lbl{position:absolute;width:4in;height:2in;border:1px solid #cfd6dd;border-radius:.08in;padding:.11in;display:flex;flex-direction:column;cursor:pointer;color:#000;font-family:Helvetica,Arial,sans-serif;overflow:hidden}
 .lbl:hover{border-color:#7aa3d6}
 .lbl.sel{outline:4px solid var(--mag);outline-offset:-2px;border-color:var(--mag)}
-.lbl .num{position:absolute;right:.08in;top:.06in;font:700 11px Barlow;color:#9aa6b2}
+.lbl .num{position:absolute;right:.08in;top:.06in;font:700 11px Barlow;color:#9aa6b2}.lbl:not(.empty):not(.used) .num{display:none}
 .lbl.empty{align-items:center;justify-content:center;color:#8b97a3;font:500 15px Barlow,Arial,sans-serif}
 .lbl.used{background:repeating-linear-gradient(135deg,#f1f3f5 0 10px,#e3e7eb 10px 20px);align-items:center;justify-content:center;color:#6b7783;font:600 15px Barlow,Arial,sans-serif}
-.lh{font-weight:700;font-size:6.3pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:.03in}
+.lh{font-weight:700;font-size:8.5pt;line-height:1.15;white-space:nowrap;overflow:hidden;margin-bottom:.03in}
 .lb{flex:1;overflow:hidden;line-height:1.18}
 .lf{font-size:6.3pt}
 .sig{display:flex;align-items:flex-end;gap:.05in;margin-bottom:.03in}.sig i{flex:1;border-bottom:.7px solid #000;height:1px}.sig .d{width:.6in;border-bottom:.7px solid #000;padding-left:.04in}
 .msg{min-height:20px;font-size:14px;margin-top:6px}
 .msg.err{color:var(--mag)}
-</style></head><body>
-<header><h1>CFI Endorsement Labels</h1><p>AC 61-65K wording · Avery 8163 (2″ × 4″, 10 per sheet) · put each endorsement on any label</p></header>
+</style>
+<script>try{const t=localStorage.getItem('cfiTheme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script></head><body>
+<header><h1>CFI Endorsement Labels</h1><button id="theme" class="ghost" style="margin-left:auto;order:3" aria-label="Color theme">Theme: Auto</button><p>AC 61-65K wording · Avery 8163 (2″ × 4″, 10 per sheet) · put each endorsement on any label</p></header>
 <div class="wrap">
 <div class="ctrl">
   <details class="card" id="instCard"><summary>Instructor</summary>
@@ -76,7 +78,8 @@ button.on{background:var(--mag);border-color:var(--mag);color:#fff}
   <div class="card"><h2>Student</h2>
     <div class="grid2">
       <div class="full"><label for="sName">Name (First MI Last)</label><input id="sName"></div>
-      <div class="full"><label for="sMM">Aircraft make/model</label><input id="sMM" placeholder="Cessna 172S"></div>
+      <div class="full"><label for="sAc">Aircraft make/model</label><select id="sAc"></select></div>
+      <div class="full" id="sMMwrap" hidden><label for="sMM">Custom make/model</label><input id="sMM" placeholder="e.g. Piper PA-28-181"></div>
     </div>
     <p class="hint">These fill new labels. Each label keeps its own copy, so you can mix students on one sheet.</p>
   </div>

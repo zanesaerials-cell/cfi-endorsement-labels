@@ -17,6 +17,15 @@ const bind=(id,obj,key,conv=v=>v,back=v=>v)=>{const el=$(id);el.value=back(S[obj
 bind('iName','inst','name');bind('iCert','inst','cert');bind('iType','inst','dateType');bind('iExp','inst','exp');
 bind('iShow','inst','showName',v=>v==='1',v=>v===false?'0':'1');
 bind('sName','stu','name');bind('sMM','stu','mm');
+const AIRCRAFT=['Cessna 172S','Tecnam P-Mentor','Tecnam P2010','Cessna 172N','Diamond DA42 Twin Star'];
+{const sel=$('sAc');sel.innerHTML='<option value="">None (leave blank)</option>'+AIRCRAFT.map(x=>`<option>${x}</option>`).join('')+'<option value="__custom">Other (type below)…</option>';
+  const sync=()=>{const custom=S.stu.mm&&!AIRCRAFT.includes(S.stu.mm)||S.stu.acCustom;sel.value=custom?'__custom':(S.stu.mm||'');$('sMMwrap').hidden=!custom;};
+  if(S.stu.mm===undefined||S.stu.mm===null)S.stu.mm='';sync();
+  sel.onchange=()=>{if(sel.value==='__custom'){S.stu.acCustom=true;S.stu.mm=AIRCRAFT.includes(S.stu.mm)?'':S.stu.mm;$('sMM').value=S.stu.mm;$('sMMwrap').hidden=false;$('sMM').focus();}
+    else{S.stu.acCustom=false;S.stu.mm=sel.value;$('sMM').value='';$('sMMwrap').hidden=true;}save();};}
+{const order=['auto','light','dark'],b=$('theme');let t='auto';try{t=localStorage.getItem('cfiTheme')||'auto';}catch(e){}
+  const apply=()=>{if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;b.textContent='Theme: '+t[0].toUpperCase()+t.slice(1);};
+  apply();b.onclick=()=>{t=order[(order.indexOf(t)+1)%3];try{localStorage.setItem('cfiTheme',t);}catch(e){}apply();};}
 bind('oHead','opts','header',v=>v==='1',v=>v===false?'0':'1');
 bind('oDx','opts','dx',v=>+v||0);bind('oDy','opts','dy',v=>+v||0);bind('oOut','opts','outline',v=>v==='1',v=>v?'1':'0');
 if(!S.inst.cert) $('instCard').open=true;
@@ -65,7 +74,7 @@ function renderEditor(){
   const endo=endoOf(e,byCode),isC=e.code==='CUSTOM',fl=isC?[]:fields(endo.text).filter(f=>!f.optional);
   const LBL={name:'Pilot name',grade:'Certificate grade',certno:'Certificate no.',mm:'Make/model',nameCert:'Name, Pilot Certificate No.',date:'Date in text'};
   const inputs=fl.map((f,ix)=>{const id='f_'+ix,lab=LBL[f.key]||f.ph.replace(/^./,c=>c.toUpperCase());
-    return `<div class="${lab.length>28?'full':''}"><label for="${id}">${esc(lab)}</label><input id="${id}" type="${f.key==='date'?'date':'text'}" data-k="${esc(f.key)}" value="${esc(e.vals[f.key]||'')}"></div>`;}).join('');
+    return `<div class="${lab.length>28?'full':''}"><label for="${id}">${esc(lab)}</label><input id="${id}" type="${f.key==='date'?'date':'text'}" ${f.key==='mm'?'list="acList"':''} data-k="${esc(f.key)}" value="${esc(e.vals[f.key]||'')}"></div>`;}).join('')+`<datalist id="acList">${AIRCRAFT.map(x=>`<option value="${x}">`).join('')}</datalist>`;
   const custBlock=isC?`<div class="full"><label for="cTitle">Title line (optional)</label><input id="cTitle" value="${esc(e.title||'')}" placeholder="e.g. Pre-solo phase check"></div>
       <div class="full"><label for="cText">Endorsement text</label><textarea id="cText" placeholder="I certify that…">${esc(e.custom||'')}</textarea></div>`:'';
   ed.innerHTML=`<div class="slothead"><h2>Label #${n}: ${isC?'Custom':endo.code}</h2><button class="ghost" id="change">Change</button></div>
@@ -111,7 +120,13 @@ function labelHTML(pg,i){
     <div class="lf"><div class="sig">Signature<i></i>Date<span class="d">${e.date?esc(fmtDate(e.date)):'&nbsp;'}</span></div><div>${esc(footWho(S.inst))}</div></div></div>`;
 }
 function fit(){
-  document.querySelectorAll('.lb').forEach(b=>{let fs=9.5;b.style.fontSize=fs+'pt';while(b.scrollHeight>b.clientHeight+1&&fs>4.5){fs-=.25;b.style.fontSize=fs+'pt';}});
+  document.querySelectorAll('.lbl').forEach(l=>{const h=l.querySelector('.lh'),b=l.querySelector('.lb');if(!b)return;
+    const fitBody=()=>{let fs=9.5;b.style.fontSize=fs+'pt';while(b.scrollHeight>b.clientHeight+1&&fs>4.5){fs-=.25;b.style.fontSize=fs+'pt';}return fs;};
+    if(!h){fitBody();return;}
+    let hs=8.5;h.style.fontSize=hs+'pt';while(h.scrollWidth>h.clientWidth+1&&hs>5.5){hs-=.25;h.style.fontSize=hs+'pt';}
+    let bs=fitBody();
+    while(bs<7&&hs>6.3){hs=Math.max(6.3,hs-.5);h.style.fontSize=hs+'pt';bs=fitBody();}
+  });
 }
 function renderSheet(){
   const pg=page(),st=$('stage');
@@ -125,7 +140,7 @@ function renderSheet(){
 function scale(){const st=$('stage'),sh=$('sheet');if(!sh)return;const k=Math.min(1,st.clientWidth/(8.5*96));sh.style.transform=`scale(${k})`;st.style.height=(11*96*k)+'px';}
 const ro=new ResizeObserver(scale);ro.observe($('stage'));
 function renderTabs(){
-  $('tabs').innerHTML=S.pages.map((p,k)=>`<button class="${k===S.cur?'cur':''}" data-p="${k}">Sheet ${k+1} · ${p.slots.filter(Boolean).length}</button>`).join('')+`<button data-p="new" title="Add sheet">+</button>`+(S.pages.length>1?`<button data-p="del" title="Remove this sheet">−</button>`:'');
+  $('tabs').innerHTML=S.pages.map((p,k)=>`<button class="${k===S.cur?'cur':''}" data-p="${k}">Sheet ${k+1}</button>`).join('')+`<button data-p="new" title="Add sheet">+</button>`+(S.pages.length>1?`<button data-p="del" title="Remove this sheet">−</button>`:'');
   $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.p;
     if(v==='new'){S.pages.push(blankPage());S.cur=S.pages.length-1;S.sel=0;}
     else if(v==='del'){S.pages.splice(S.cur,1);S.cur=Math.max(0,S.cur-1);S.sel=0;}

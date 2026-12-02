@@ -65,17 +65,12 @@ function buildPdf(jsPDF, pages, inst, opts, byCode){
       const endo=endoOf(e,byCode); if(!endo) continue; count++;
       const ix=x+pad, iw=AV.w-pad*2; let top=y+pad; const bottom=y+AV.h-pad;
       doc.setTextColor(0);
-      const hd=headLine(endo);
-      if(opts.header!==false && hd){
-        doc.setFont('helvetica','bold');doc.setFontSize(small);
-        const hl=doc.splitTextToSize(pdfSafe(hd),iw)[0];
-        doc.text(hl,ix,top,{baseline:'top'}); top+=lh(small)+0.03;
-      }
+      const hd=pdfSafe(headLine(endo));
       // footer
       doc.setFont('helvetica','normal');doc.setFontSize(small);
       const whoY=bottom-lh(small);
       doc.text(pdfSafe(footWho(inst)),ix,whoY,{baseline:'top'});
-      const sigY=whoY-0.05; // baseline of signature row
+      const sigY=whoY-0.05;
       doc.text('Signature',ix,sigY,{baseline:'bottom'});
       const dateStr=fmtDate(e.date);
       const dW=0.95, dX=ix+iw-dW;
@@ -86,12 +81,18 @@ function buildPdf(jsPDF, pages, inst, opts, byCode){
       const dx2=dX+doc.getTextWidth('Date')+0.05;
       doc.line(dx2,sigY-0.01,ix+iw,sigY-0.01);
       if(dateStr) doc.text(dateStr,dx2+0.04,sigY-0.025,{baseline:'bottom'});
-      // body: fit
-      const availTop=top, availH=(sigY-lh(small)-0.07)-availTop;
+      const bodyBottom=sigY-lh(small)-0.07;
       const text=pdfSafe(resolveText(e,endo));
-      doc.setFont('helvetica','normal');
-      let fs=9.5, lines;
-      for(;fs>=4.5;fs-=0.25){doc.setFontSize(fs);lines=doc.splitTextToSize(text,iw);if(lines.length*lh(fs)<=availH)break;}
+      const showHead=opts.header!==false && hd;
+      // header: largest size (8.5 -> 5.5) that fits one line
+      let hs=8.5;
+      if(showHead){doc.setFont('helvetica','bold');for(;hs>5.5;hs-=0.25){doc.setFontSize(hs);if(doc.getTextWidth(hd)<=iw)break;}}
+      const fitBody=h=>{const t0=top+(showHead?lh(h)+0.03:0),avail=bodyBottom-t0;doc.setFont('helvetica','normal');let fs=9.5,ls;
+        for(;fs>=4.5;fs-=0.25){doc.setFontSize(fs);ls=doc.splitTextToSize(text,iw);if(ls.length*lh(fs)<=avail)break;}return {fs,ls,t0};};
+      let r=fitBody(hs);
+      while(showHead&&r.fs<7&&hs>6.3){hs=Math.max(6.3,hs-0.5);r=fitBody(hs);}
+      if(showHead){doc.setFont('helvetica','bold');doc.setFontSize(hs);let ht=hd;while(doc.getTextWidth(ht)>iw&&ht.length>4)ht=ht.slice(0,-2);doc.text(ht,ix,top,{baseline:'top'});}
+      const lines=r.ls,availTop=r.t0;doc.setFont('helvetica','normal');doc.setFontSize(r.fs);
       doc.text(lines,ix,availTop,{baseline:'top',lineHeightFactor:1.18});
     }
   }
