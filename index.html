@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CFI Endorsement Labels</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%272%27 y=%276%27 width=%2728%27 height=%2720%27 rx=%274%27 fill=%27%231d5fa8%27/%3E%3Cpath d=%27M8 13h16M8 18h11%27 stroke=%27white%27 stroke-width=%272.5%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working instructor's tool, calm and exact, like a logbook page.
+   IDEA: the Avery 8163 sheet itself, on the desk, ready to peel.
+   PICTURE: the live 10-label sheet; click a label to fill it.
+   COLOUR and TYPE: white paper, chart ink, sectional blue, magenta for the selected label. Barlow.
+   LAYOUT: controls column left, the sheet right; stacks under 900px with the sheet first. */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f4,#0f171e);--panel:light-dark(#fff,#16212b);--ink:light-dark(#13202b,#e6edf3);--mute:light-dark(#5b6b79,#93a4b3);--line:light-dark(#d6dde4,#2a3946);--blue:light-dark(#1d5fa8,#6ea8ec);--mag:#c0157c;--field:light-dark(#f7f9fb,#0f1820)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;margin:0;line-height:1.1}
+h1{font-size:30px}h2{font-size:18px}
+header{padding:18px max(3vw,16px) 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+header p{margin:0;color:var(--mute)}
+.wrap{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:18px;padding:12px max(3vw,16px) 40px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.sheetcol{order:-1}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+details.card>summary{cursor:pointer;font:700 17px "Barlow Semi Condensed",sans-serif;list-style:none;display:flex;justify-content:space-between}
+details.card>summary::after{content:"▾";color:var(--mute)}details[open].card>summary::after{content:"▴"}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:10px}
+label{display:block;font-size:13px;color:var(--mute);font-weight:500}
+input,select,textarea{width:100%;font:16px Barlow,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;margin-top:2px}
+textarea{min-height:110px;font-size:14px;line-height:1.4}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.full{grid-column:1/-1}
+button{font:600 15px Barlow,sans-serif;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;min-height:40px;cursor:pointer}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button.ghost{border-color:transparent;background:transparent;color:var(--blue);padding:6px 8px}
+button.on{background:var(--mag);border-color:var(--mag);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.slothead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.pill{font:700 13px "Barlow Semi Condensed";background:var(--mag);color:#fff;border-radius:99px;padding:2px 10px}
+.list{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+.grp{font:700 12px Barlow;color:var(--mute);padding:8px 10px 4px;background:var(--panel);position:sticky;top:0}
+.item{display:grid;grid-template-columns:48px 1fr;gap:6px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:8px 10px;font-weight:500;min-height:44px}
+.item:hover{background:var(--field)}.item b{color:var(--blue)}.item small{display:block;color:var(--mute);font-weight:400}
+.bund{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bund button{font-size:14px;padding:6px 10px;min-height:36px}
+.preview{font:13px/1.4 Helvetica,Arial,sans-serif;background:var(--field);border:1px dashed var(--line);border-radius:8px;padding:8px 10px;margin-top:10px}
+.note{font-size:13px;background:light-dark(#fff4d6,#3a2f10);border-radius:8px;padding:6px 10px;margin-top:8px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}.tabs button{min-height:34px;padding:4px 10px;font-size:14px}.tabs button.cur{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.stage{width:100%;position:relative}
+.sheet{width:8.5in;height:11in;background:#fff;position:absolute;left:0;top:0;transform-origin:0 0;box-shadow:0 8px 30px rgba(0,0,0,.18);border-radius:3px}
+.lbl{position:absolute;width:4in;height:2in;border:1px solid #cfd6dd;border-radius:.08in;padding:.11in;display:flex;flex-direction:column;cursor:pointer;color:#000;font-family:Helvetica,Arial,sans-serif;overflow:hidden}
+.lbl:hover{border-color:#7aa3d6}
+.lbl.sel{outline:4px solid var(--mag);outline-offset:-2px;border-color:var(--mag)}
+.lbl .num{position:absolute;right:.08in;top:.06in;font:700 11px Barlow;color:#9aa6b2}
+.lbl.empty{align-items:center;justify-content:center;color:#8b97a3;font:500 15px Barlow,Arial,sans-serif}
+.lbl.used{background:repeating-linear-gradient(135deg,#f1f3f5 0 10px,#e3e7eb 10px 20px);align-items:center;justify-content:center;color:#6b7783;font:600 15px Barlow,Arial,sans-serif}
+.lh{font-weight:700;font-size:6.3pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:.03in}
+.lb{flex:1;overflow:hidden;line-height:1.18}
+.lf{font-size:6.3pt}
+.sig{display:flex;align-items:flex-end;gap:.05in;margin-bottom:.03in}.sig i{flex:1;border-bottom:.7px solid #000;height:1px}.sig .d{width:.6in;border-bottom:.7px solid #000;padding-left:.04in}
+.msg{min-height:20px;font-size:14px;margin-top:6px}
+.msg.err{color:var(--mag)}
+</style></head><body>
+<header><h1>CFI Endorsement Labels</h1><p>AC 61-65K wording · Avery 8163 (2″ × 4″, 10 per sheet) · put each endorsement on any label</p></header>
+<div class="wrap">
+<div class="ctrl">
+  <details class="card" id="instCard"><summary>Instructor</summary>
+    <div class="grid2">
+      <div class="full"><label for="iName">Printed name (optional per AC)</label><input id="iName" autocomplete="name"></div>
+      <div><label for="iCert">CFI certificate no.</label><input id="iCert"></div>
+      <div><label for="iType">Date shown</label><select id="iType"><option value="Exp">Expiration (Exp)</option><option value="RE">Recent experience (RE)</option></select></div>
+      <div><label for="iExp">Exp / RE date</label><input id="iExp" type="date"></div>
+      <div><label for="iShow">Print name</label><select id="iShow"><option value="1">Yes</option><option value="0">No</option></select></div>
+    </div>
+    <p class="hint">Saved in this browser. Signature and date are always handwritten or printed on each label.</p>
+  </details>
+  <div class="card"><h2>Student</h2>
+    <div class="grid2">
+      <div class="full"><label for="sName">Name (First MI Last)</label><input id="sName"></div>
+      <div class="full"><label for="sMM">Aircraft make/model</label><input id="sMM" placeholder="Cessna 172S"></div>
+    </div>
+    <p class="hint">These fill new labels. Each label keeps its own copy, so you can mix students on one sheet.</p>
+  </div>
+  <div class="card" id="editor"></div>
+  <details class="card" id="optCard"><summary>Print options &amp; alignment</summary>
+    <div class="grid2">
+      <div><label for="oHead">Title line on label</label><select id="oHead"><option value="1">Show A.# + reference</option><option value="0">Hide</option></select></div>
+      <div><label for="oDx">Nudge right (in)</label><input id="oDx" type="number" step="0.01" value="0"></div>
+      <div><label for="oDy">Nudge down (in)</label><input id="oDy" type="number" step="0.01" value="0.1"></div>
+      <div><label for="oOut">Label outlines</label><select id="oOut"><option value="0">Off (normal printing)</option><option value="1">On (test print on plain paper)</option></select></div>
+    </div>
+    <p class="hint">Print the PDF at 100% / “Actual size”, not “Fit to page”. Default is 0.10″ down, which corrects the common case of printers placing the page slightly high. Test on plain paper with outlines on, hold it over a label sheet, and nudge if needed.</p>
+  </details>
+</div>
+<div class="sheetcol">
+  <div class="toolbar">
+    <div class="tabs" id="tabs"></div>
+    <button id="mark" title="Click labels already peeled off a partial sheet">Mark used labels</button>
+    <button id="clr">Clear sheet</button>
+    <button class="pri" id="pdf">Download PDF</button>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="stage" id="stage"></div>
+  <p class="hint">Labels are numbered like Avery's: left to right, top to bottom. Endorsement text is from AC 61-65K Appendix A (11/14/25); review each one before signing.</p>
+</div>
+</div>
+<script src="js/vendor/jspdf.umd.min.js"></script>
+<script src="js/endorsements.js"></script>
+<script src="js/pdf.js"></script>
+<script src="js/app.js"></script>
+</body></html>

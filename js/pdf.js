@@ -1,0 +1,100 @@
+// Shared helpers: placeholder resolution + PDF builder (Avery 8163: 2" x 4", 10 per letter sheet)
+const AV = {top:0.5, left:0.15625, w:4, h:2, colPitch:4.1875, rowPitch:2};
+function phKey(ph){
+  const l=ph.toLowerCase().trim();
+  if(l.includes('pilot certificate no')) return 'nameCert';
+  if(l.startsWith('first name, mi, last name')||l==='pilot name') return 'name';
+  if(l==='grade of pilot certificate'||l==='pilot certificate') return 'grade';
+  if(l==='certificate number'||l==='') return 'certno';
+  if(l==='m/m'||l.startsWith('make and model')) return 'mm';
+  if(l==='date') return 'date';
+  return 'x:'+l;
+}
+function isOptional(ph){return /list any applicable|list all conditions|^optional$/i.test(ph.trim());}
+function fields(text){
+  const out=[],seen=new Set();
+  for(const m of text.matchAll(/\[([^\[\]]*)\]/g)){const k=phKey(m[1]);if(!seen.has(k)){seen.add(k);out.push({key:k,ph:m[1],optional:isOptional(m[1])});}}
+  return out;
+}
+function fmtDate(iso){if(!iso)return '';const [y,m,d]=iso.split('-');return `${m}/${d}/${y}`;}
+function limText(e){return (e.lim||'').trim().replace(/\.$/,'');}
+function resolveText(e, endo){
+  const lim=limText(e);
+  if(e.custom!=null && e.custom!==''){
+    let t=e.custom.trim();
+    if(lim && !t.includes(lim)) t+=(/[.!?]$/.test(t)?' ':'. ')+'Limitations: '+lim+'.';
+    return t;
+  }
+  let usedLim=false;
+  let t=endo.text.replace(/\[([^\[\]]*)\]/g,(all,ph,off,src)=>{
+    const k=phKey(ph);
+    if(isOptional(ph)){ if(lim){usedLim=true;return (/:\s*$/.test(src.slice(0,off))?'':'Limitations: ')+lim+'.';} return ''; }
+    let v=(e.vals[k]||'').trim();
+    if(k==='date'&&v&&/^\d{4}-\d\d-\d\d$/.test(v)) v=fmtDate(v);
+    return v||'__________';
+  });
+  t=t.replace(/(following conditions|Limitations):\s*(\.|$)/g,'$1: None.');
+  t=t.replace(/\s+\./g,'.').replace(/\.\./g,'.').replace(/\s{2,}/g,' ').trim();
+  if(lim && !usedLim) t+=(/[.!?]$/.test(t)?' ':'. ')+'Limitations: '+lim+'.';
+  return t;
+}
+function refLabel(ref){return /^(SFAR|FAA|49)/.test(ref)?ref:'14 CFR '+ref;}
+function headLine(endo){if(endo.code==='CUSTOM')return endo.title||'';return `${endo.code}  ${endo.title}  ·  ${refLabel(endo.ref)}`;}
+function endoOf(e,byCode){return e.code==='CUSTOM'?{code:'CUSTOM',title:(e.title||'').trim(),ref:'',text:'',note:''}:byCode[e.code];}
+function footWho(inst){
+  const p=[];
+  if(inst.showName!==false && inst.name) p.push(inst.name);
+  p.push('CFI '+(inst.cert||'__________'));
+  p.push((inst.dateType||'Exp')+' '+(inst.exp?fmtDate(inst.exp):'__________'));
+  return p.join('  ·  ');
+}
+function pdfSafe(s){return s.replace(/[–—]/g,'-').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/[“”]/g,'"').replace(/[‘’]/g,"'");}
+
+function buildPdf(jsPDF, pages, inst, opts, byCode){
+  const doc=new jsPDF({unit:'in',format:'letter',orientation:'portrait'});
+  const pad=0.11, small=6.3, lh=f=>f*1.18/72;
+  let first=true, count=0;
+  for(const pg of pages){
+    if(!pg.slots.some((s,i)=>s&&!pg.used[i]) && !opts.outline) continue;
+    if(!first) doc.addPage('letter','portrait'); first=false;
+    for(let i=0;i<10;i++){
+      const col=i%2,row=Math.floor(i/2);
+      const x=AV.left+col*AV.colPitch+(+opts.dx||0), y=AV.top+row*AV.rowPitch+(+opts.dy||0);
+      if(opts.outline){doc.setDrawColor(170);doc.setLineWidth(0.005);doc.roundedRect(x,y,AV.w,AV.h,0.06,0.06);}
+      const e=pg.slots[i]; if(!e||pg.used[i]) continue;
+      const endo=endoOf(e,byCode); if(!endo) continue; count++;
+      const ix=x+pad, iw=AV.w-pad*2; let top=y+pad; const bottom=y+AV.h-pad;
+      doc.setTextColor(0);
+      const hd=headLine(endo);
+      if(opts.header!==false && hd){
+        doc.setFont('helvetica','bold');doc.setFontSize(small);
+        const hl=doc.splitTextToSize(pdfSafe(hd),iw)[0];
+        doc.text(hl,ix,top,{baseline:'top'}); top+=lh(small)+0.03;
+      }
+      // footer
+      doc.setFont('helvetica','normal');doc.setFontSize(small);
+      const whoY=bottom-lh(small);
+      doc.text(pdfSafe(footWho(inst)),ix,whoY,{baseline:'top'});
+      const sigY=whoY-0.05; // baseline of signature row
+      doc.text('Signature',ix,sigY,{baseline:'bottom'});
+      const dateStr=fmtDate(e.date);
+      const dW=0.95, dX=ix+iw-dW;
+      doc.text('Date',dX,sigY,{baseline:'bottom'});
+      doc.setLineWidth(0.006);doc.setDrawColor(0);
+      const sx=ix+doc.getTextWidth('Signature')+0.05;
+      doc.line(sx,sigY-0.01,dX-0.1,sigY-0.01);
+      const dx2=dX+doc.getTextWidth('Date')+0.05;
+      doc.line(dx2,sigY-0.01,ix+iw,sigY-0.01);
+      if(dateStr) doc.text(dateStr,dx2+0.04,sigY-0.025,{baseline:'bottom'});
+      // body: fit
+      const availTop=top, availH=(sigY-lh(small)-0.07)-availTop;
+      const text=pdfSafe(resolveText(e,endo));
+      doc.setFont('helvetica','normal');
+      let fs=9.5, lines;
+      for(;fs>=4.5;fs-=0.25){doc.setFontSize(fs);lines=doc.splitTextToSize(text,iw);if(lines.length*lh(fs)<=availH)break;}
+      doc.text(lines,ix,availTop,{baseline:'top',lineHeightFactor:1.18});
+    }
+  }
+  return {doc,count};
+}
+if(typeof module!=='undefined') module.exports={endoOf,buildPdf,resolveText,fields,phKey,AV,headLine,footWho,fmtDate,refLabel};
