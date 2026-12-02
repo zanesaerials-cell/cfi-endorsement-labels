@@ -7,6 +7,7 @@ A free web tool for flight instructors to make logbook endorsement stickers on *
 - Student name and aircraft fill in automatically; empty blanks print as lines to write on
 - Limitations field (fills the AC's conditions blank where there is one, otherwise appends "Limitations: …")
 - Edit the wording by hand, or make a fully custom label
+- Saved instructor and student lists, so several CFIs can share one computer
 - Signature line, date (blank / today / pick a date), CFI number, and expiration or RE date
 - Generates an exact-size PDF; print it at **100% / Actual size**
 - Everything stays in your browser (localStorage). No accounts, no server.

@@ -44,6 +44,7 @@ button.on{background:var(--mag);border-color:var(--mag);color:#fff}
 .bund{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bund button{font-size:14px;padding:6px 10px;min-height:36px}
 .preview{font:13px/1.4 Helvetica,Arial,sans-serif;background:var(--field);border:1px dashed var(--line);border-radius:8px;padding:8px 10px;margin-top:10px}
 .note{font-size:13px;background:light-dark(#fff4d6,#3a2f10);border-radius:8px;padding:6px 10px;margin-top:8px}
+.pick{display:flex;gap:6px;margin-top:10px}.pick select{flex:1;margin:0}.pick button{flex:none}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .tabs{display:flex;gap:4px;flex-wrap:wrap}.tabs button{min-height:34px;padding:4px 10px;font-size:14px}.tabs button.cur{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .stage{width:100%;position:relative}
@@ -58,14 +59,19 @@ button.on{background:var(--mag);border-color:var(--mag);color:#fff}
 .lb{flex:1;overflow:hidden;line-height:1.18}
 .lf{font-size:6.3pt}
 .sig{display:flex;align-items:flex-end;gap:.05in;margin-bottom:.03in}.sig i{flex:1;border-bottom:.7px solid #000;height:1px}.sig .d{width:.6in;border-bottom:.7px solid #000;padding-left:.04in}
+.dlic{vertical-align:-4px}
+#pdf{margin-left:auto}
+@media(max-width:600px){.lg{display:none}.toolbar{gap:6px;flex-wrap:nowrap}.toolbar button{padding:8px 10px}.tabs{flex-wrap:nowrap}header{flex-wrap:nowrap;align-items:center}h1{font-size:24px}header p{display:none}}
 .msg{min-height:20px;font-size:14px;margin-top:6px}
 .msg.err{color:var(--mag)}
 </style>
 <script>try{const t=localStorage.getItem('cfiTheme');if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script></head><body>
-<header><h1>CFI Endorsement Labels</h1><button id="theme" class="ghost" style="margin-left:auto;order:3" aria-label="Color theme">Theme: Auto</button><p>AC 61-65K wording · Avery 8163 (2″ × 4″, 10 per sheet) · put each endorsement on any label</p></header>
+<header><h1>CFI Endorsement Labels</h1><button id="theme" class="ghost" style="margin-left:auto;order:3;flex:none" aria-label="Color theme">Theme: Auto</button><p>AC 61-65K wording · Avery 8163 (2″ × 4″, 10 per sheet) · put each endorsement on any label</p></header>
 <div class="wrap">
 <div class="ctrl">
-  <details class="card" id="instCard"><summary>Instructor</summary>
+  <div class="card"><h2>Instructor</h2>
+    <div class="pick"><select id="iList" aria-label="Saved instructors"></select><button id="iSave">Save</button><button id="iDel" class="ghost">Remove</button></div>
+    <details id="instCard"><summary class="hint" style="cursor:pointer;margin-top:8px">Instructor details</summary>
     <div class="grid2">
       <div class="full"><label for="iName">Printed name (optional per AC)</label><input id="iName" autocomplete="name"></div>
       <div><label for="iCert">CFI certificate no.</label><input id="iCert"></div>
@@ -73,15 +79,17 @@ button.on{background:var(--mag);border-color:var(--mag);color:#fff}
       <div><label for="iExp">Exp / RE date</label><input id="iExp" type="date"></div>
       <div><label for="iShow">Print name</label><select id="iShow"><option value="1">Yes</option><option value="0">No</option></select></div>
     </div>
-    <p class="hint">Saved in this browser. Signature and date are always handwritten or printed on each label.</p>
-  </details>
+    </details>
+    <p class="hint">Save each CFI who uses this computer, then pick one before printing. Lists are kept in this browser only.</p>
+  </div>
   <div class="card"><h2>Student</h2>
+    <div class="pick"><select id="sList" aria-label="Saved students"></select><button id="sSave">Save</button><button id="sDel" class="ghost">Remove</button></div>
     <div class="grid2">
       <div class="full"><label for="sName">Name (First MI Last)</label><input id="sName"></div>
       <div class="full"><label for="sAc">Aircraft make/model</label><select id="sAc"></select></div>
       <div class="full" id="sMMwrap" hidden><label for="sMM">Custom make/model</label><input id="sMM" placeholder="e.g. Piper PA-28-181"></div>
     </div>
-    <p class="hint">These fill new labels. Each label keeps its own copy, so you can mix students on one sheet.</p>
+    <p class="hint">These fill new labels. Each label keeps its own copy, so you can mix students on one sheet. Save saves the name and aircraft.</p>
   </div>
   <div class="card" id="editor"></div>
   <details class="card" id="optCard"><summary>Print options &amp; alignment</summary>
@@ -97,9 +105,9 @@ button.on{background:var(--mag);border-color:var(--mag);color:#fff}
 <div class="sheetcol">
   <div class="toolbar">
     <div class="tabs" id="tabs"></div>
-    <button id="mark" title="Click labels already peeled off a partial sheet">Mark used labels</button>
-    <button id="clr">Clear sheet</button>
-    <button class="pri" id="pdf">Download PDF</button>
+    <button id="mark" title="Click labels already peeled off a partial sheet">Mark used<span class="lg"> labels</span></button>
+    <button id="clr">Clear<span class="lg"> sheet</span></button>
+    <button class="pri" id="pdf" aria-label="Download PDF"><svg class="dlic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lg"> Download PDF</span></button>
   </div>
   <div class="msg" id="msg"></div>
   <div class="stage" id="stage"></div>

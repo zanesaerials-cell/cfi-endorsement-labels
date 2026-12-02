@@ -17,18 +17,51 @@ const bind=(id,obj,key,conv=v=>v,back=v=>v)=>{const el=$(id);el.value=back(S[obj
 bind('iName','inst','name');bind('iCert','inst','cert');bind('iType','inst','dateType');bind('iExp','inst','exp');
 bind('iShow','inst','showName',v=>v==='1',v=>v===false?'0':'1');
 bind('sName','stu','name');bind('sMM','stu','mm');
+const syncAc=()=>window.__syncAc();
 const AIRCRAFT=['Cessna 172S','Tecnam P-Mentor','Tecnam P2010','Cessna 172N','Diamond DA42 Twin Star'];
 {const sel=$('sAc');sel.innerHTML='<option value="">None (leave blank)</option>'+AIRCRAFT.map(x=>`<option>${x}</option>`).join('')+'<option value="__custom">Other (type below)…</option>';
-  const sync=()=>{const custom=S.stu.mm&&!AIRCRAFT.includes(S.stu.mm)||S.stu.acCustom;sel.value=custom?'__custom':(S.stu.mm||'');$('sMMwrap').hidden=!custom;};
-  if(S.stu.mm===undefined||S.stu.mm===null)S.stu.mm='';sync();
+  window.__syncAc=()=>{const custom=S.stu.mm&&!AIRCRAFT.includes(S.stu.mm)||S.stu.acCustom;sel.value=custom?'__custom':(S.stu.mm||'');$('sMMwrap').hidden=!custom;};
+  if(S.stu.mm===undefined||S.stu.mm===null)S.stu.mm='';__syncAc();
   sel.onchange=()=>{if(sel.value==='__custom'){S.stu.acCustom=true;S.stu.mm=AIRCRAFT.includes(S.stu.mm)?'':S.stu.mm;$('sMM').value=S.stu.mm;$('sMMwrap').hidden=false;$('sMM').focus();}
     else{S.stu.acCustom=false;S.stu.mm=sel.value;$('sMM').value='';$('sMMwrap').hidden=true;}save();};}
 {const order=['auto','light','dark'],b=$('theme');let t='auto';try{t=localStorage.getItem('cfiTheme')||'auto';}catch(e){}
-  const apply=()=>{if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;b.textContent='Theme: '+t[0].toUpperCase()+t.slice(1);};
+  const apply=()=>{if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;b.textContent=(innerWidth<600?'◐ ':'Theme: ')+t[0].toUpperCase()+t.slice(1);};
   apply();b.onclick=()=>{t=order[(order.indexOf(t)+1)%3];try{localStorage.setItem('cfiTheme',t);}catch(e){}apply();};}
 bind('oHead','opts','header',v=>v==='1',v=>v===false?'0':'1');
 bind('oDx','opts','dx',v=>+v||0);bind('oDy','opts','dy',v=>+v||0);bind('oOut','opts','outline',v=>v==='1',v=>v?'1':'0');
 if(!S.inst.cert) $('instCard').open=true;
+
+// ---- saved instructors & students
+if(!Array.isArray(S.cfis)){S.cfis=[];if(S.inst.name||S.inst.cert)S.cfis.push({...S.inst});}
+if(!Array.isArray(S.students))S.students=[];
+const setVal=(id,v)=>{$(id).value=v;};
+function loadInst(p){S.inst={name:p.name||'',cert:p.cert||'',dateType:p.dateType||'Exp',exp:p.exp||'',showName:p.showName!==false};
+  setVal('iName',S.inst.name);setVal('iCert',S.inst.cert);setVal('iType',S.inst.dateType);setVal('iExp',S.inst.exp);setVal('iShow',S.inst.showName?'1':'0');}
+function loadStu(p){S.stu={...S.stu,name:p.name||'',mm:p.mm||'',acCustom:false};setVal('sName',S.stu.name);setVal('sMM',AIRCRAFT.includes(S.stu.mm)?'':S.stu.mm);syncAc();}
+const sameInst=(a,b)=>(a.cert&&b.cert)?a.cert.trim().toLowerCase()===b.cert.trim().toLowerCase():(a.name||'').trim().toLowerCase()===(b.name||'').trim().toLowerCase();
+const sameStu=(a,b)=>(a.name||'').trim().toLowerCase()===(b.name||'').trim().toLowerCase();
+function renderLists(){
+  const il=S.cfis.findIndex(c=>sameInst(c,S.inst)), sl=S.students.findIndex(s=>sameStu(s,S.stu));
+  $('iList').innerHTML=`<option value="">${S.cfis.length?'Pick a saved instructor…':'No saved instructors yet'}</option>`+S.cfis.map((c,k)=>`<option value="${k}">${esc(c.name||'(no name)')}${c.cert?' · '+esc(c.cert):''}</option>`).join('');
+  $('iList').value=il>=0?String(il):'';
+  $('sList').innerHTML=`<option value="">${S.students.length?'Pick a saved student…':'No saved students yet'}</option>`+S.students.map((s,k)=>`<option value="${k}">${esc(s.name)}${s.mm?' · '+esc(s.mm):''}</option>`).join('');
+  $('sList').value=sl>=0?String(sl):'';
+  $('iDel').disabled=il<0;$('sDel').disabled=sl<0;
+}
+$('iList').onchange=ev=>{const v=ev.target.value;if(v==='')return;loadInst(S.cfis[+v]);save();renderLists();renderSheet();flash(`Instructor: ${S.inst.name||S.inst.cert}.`);};
+$('sList').onchange=ev=>{const v=ev.target.value;if(v==='')return;loadStu(S.students[+v]);save();renderLists();flash(`Student: ${S.stu.name}. New labels will use this name.`);};
+$('iSave').onclick=()=>{if(!S.inst.name&&!S.inst.cert){flash('Enter a name or CFI number first.',1);$('instCard').open=true;return;}
+  const k=S.cfis.findIndex(c=>sameInst(c,S.inst));if(k>=0)S.cfis[k]={...S.inst};else S.cfis.push({...S.inst});
+  S.cfis.sort((a,b)=>(a.name||'').localeCompare(b.name||''));save();renderLists();flash(k>=0?'Instructor updated.':'Instructor saved.');};
+$('sSave').onclick=()=>{if(!S.stu.name){flash('Enter the student name first.',1);return;}
+  const rec={name:S.stu.name.trim(),mm:S.stu.mm||''};const k=S.students.findIndex(s=>sameStu(s,rec));if(k>=0)S.students[k]=rec;else S.students.push(rec);
+  S.students.sort((a,b)=>a.name.localeCompare(b.name));save();renderLists();flash(k>=0?'Student updated.':'Student saved.');};
+const armDel=(btn,fn)=>{if(btn.dataset.arm){delete btn.dataset.arm;btn.textContent='Remove';fn();}else{btn.dataset.arm=1;btn.textContent='Sure?';setTimeout(()=>{delete btn.dataset.arm;btn.textContent='Remove';},3000);}};
+$('iDel').onclick=()=>armDel($('iDel'),()=>{S.cfis=S.cfis.filter(c=>!sameInst(c,S.inst));save();renderLists();flash('Instructor removed from the list.');});
+$('sDel').onclick=()=>armDel($('sDel'),()=>{S.students=S.students.filter(s=>!sameStu(s,S.stu));save();renderLists();flash('Student removed from the list.');});
+['iName','iCert','sName'].forEach(id=>$(id).addEventListener('input',renderLists));
+$('sAc').addEventListener('change',renderLists);
+
 
 function newEntry(code){
   const st=S.stu, vals={name:st.name,mm:st.mm};
@@ -167,6 +200,6 @@ $('pdf').onclick=async()=>{
     flash('PDF opened. Print it at 100% (Actual size), not "Fit to page".');
   }catch(err){flash(err&&err.code==='declined'?'Download cancelled.':'This view could not save the file. Open the page full screen and try again.',1);}
 };
-renderAll();
+renderAll();renderLists();
 document.fonts&&document.fonts.ready.then(fit);
 }
