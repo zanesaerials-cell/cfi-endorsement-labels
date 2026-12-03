@@ -62,6 +62,10 @@ button.on{background:var(--mag);border-color:var(--mag);color:#fff}
 .dlic{vertical-align:-4px}
 #pdf{margin-left:auto}
 @media(max-width:600px){.lg{display:none}.toolbar{gap:6px;flex-wrap:nowrap}.toolbar button{padding:8px 10px}.tabs{flex-wrap:nowrap}header{flex-wrap:nowrap;align-items:center}h1{font-size:24px}header p{display:none}}
+.prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}.prow label{font-size:14px}.prow select{width:auto;min-height:36px;padding:4px 8px;margin:0}
+#pHint{color:var(--mute)}#pHint b{color:var(--ink)}
+details.sub{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}details.sub>summary{cursor:pointer;font-weight:600;color:var(--blue)}
+.steps{padding-left:20px;margin:8px 0}.steps li{margin:3px 0}
 .msg{min-height:20px;font-size:14px;margin-top:6px}
 .msg.err{color:var(--mag)}
 </style>
@@ -92,14 +96,40 @@ button.on{background:var(--mag);border-color:var(--mag);color:#fff}
     <p class="hint">These fill new labels. Each label keeps its own copy, so you can mix students on one sheet. Save saves the name and aircraft.</p>
   </div>
   <div class="card" id="editor"></div>
-  <details class="card" id="optCard"><summary>Print options &amp; alignment</summary>
+  <details class="card" id="optCard"><summary>Printers &amp; alignment</summary>
+    <div class="pick"><select id="pList" aria-label="Printer"></select><button id="pAdd">Add</button><button id="pDel" class="ghost">Remove</button></div>
+    <div class="grid2">
+      <div class="full"><label for="pName">Printer name</label><input id="pName" placeholder="e.g. Home, Work"></div>
+      <div><label for="oDx">Shift right (in)</label><input id="oDx" type="number" step="0.01" inputmode="decimal"></div>
+      <div><label for="oDy">Shift down (in)</label><input id="oDy" type="number" step="0.01" inputmode="decimal"></div>
+      <div><label for="pFace">Load label sheet</label><select id="pFace"><option value="">Not set</option><option value="up">Face UP</option><option value="down">Face DOWN</option></select></div>
+      <div><label for="pEdge">Edge that goes in first</label><select id="pEdge"><option value="">Not set</option><option value="top">Top edge (#1–2)</option><option value="bottom">Bottom edge (#9–10)</option></select></div>
+    </div>
+    <details class="sub"><summary>Fix the shift from a test print</summary>
+      <p class="hint">Print on a label sheet (or a plain sheet held over one) and measure from each sticker's edge to the text: top of the title, bottom of the CFI line, left edge of the text, right end of the date line.</p>
+      <div class="grid2">
+        <div><label for="mT">Top gap (in)</label><input id="mT" type="number" step="0.01" inputmode="decimal"></div>
+        <div><label for="mB">Bottom gap (in)</label><input id="mB" type="number" step="0.01" inputmode="decimal"></div>
+        <div><label for="mL">Left gap (in)</label><input id="mL" type="number" step="0.01" inputmode="decimal"></div>
+        <div><label for="mR">Right gap (in)</label><input id="mR" type="number" step="0.01" inputmode="decimal"></div>
+      </div>
+      <button id="mApply" style="margin-top:8px">Center it for this printer</button>
+    </details>
+    <details class="sub"><summary>Find how to load this printer</summary>
+      <ol class="hint steps">
+        <li>On a blank sheet of plain paper, draw an <b>X</b> near one short edge, on the side facing you.</li>
+        <li>Put it in the tray the way you'd naturally load it, with the <b>X</b> edge going into the printer first.</li>
+        <li>Print the orientation test page.</li>
+        <li>Printing on the same side as the X → <b>face up</b>. On the other side → <b>face down</b>.</li>
+        <li>The “TOP” arrow at the X end → <b>top edge first</b>. At the other end → <b>bottom edge first</b>.</li>
+      </ol>
+      <button id="oTest">Orientation test page (PDF)</button>
+    </details>
     <div class="grid2">
       <div><label for="oHead">Title line on label</label><select id="oHead"><option value="1">Show A.# + reference</option><option value="0">Hide</option></select></div>
-      <div><label for="oDx">Nudge right (in)</label><input id="oDx" type="number" step="0.01" value="0"></div>
-      <div><label for="oDy">Nudge down (in)</label><input id="oDy" type="number" step="0.01" value="0.1"></div>
-      <div><label for="oOut">Label outlines</label><select id="oOut"><option value="0">Off (normal printing)</option><option value="1">On (test print on plain paper)</option></select></div>
+      <div><label for="oOut">Label outlines</label><select id="oOut"><option value="0">Off (normal printing)</option><option value="1">On (test on plain paper)</option></select></div>
     </div>
-    <p class="hint">Print the PDF at 100% / “Actual size”, not “Fit to page”. Default is 0.10″ down, which corrects the common case of printers placing the page slightly high. Test on plain paper with outlines on, hold it over a label sheet, and nudge if needed.</p>
+    <p class="hint">Print the PDF at 100% / “Actual size”, not “Fit to page”. Printers are saved in this browser.</p>
   </details>
 </div>
 <div class="sheetcol">
@@ -109,6 +139,7 @@ button.on{background:var(--mag);border-color:var(--mag);color:#fff}
     <button id="clr">Clear<span class="lg"> sheet</span></button>
     <button class="pri" id="pdf" aria-label="Download PDF"><svg class="dlic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lg"> Download PDF</span></button>
   </div>
+  <div class="prow"><label for="pQuick">Printer</label><select id="pQuick"></select><span id="pHint"></span></div>
   <div class="msg" id="msg"></div>
   <div class="stage" id="stage"></div>
   <p class="hint">Labels are numbered like Avery's: left to right, top to bottom. Endorsement text is from AC 61-65K Appendix A (11/14/25); review each one before signing.</p>

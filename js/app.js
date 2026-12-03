@@ -28,8 +28,40 @@ const AIRCRAFT=['Cessna 172S','Tecnam P-Mentor','Tecnam P2010','Cessna 172N','Di
   const apply=()=>{if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;b.textContent=(innerWidth<600?'◐ ':'Theme: ')+t[0].toUpperCase()+t.slice(1);};
   apply();b.onclick=()=>{t=order[(order.indexOf(t)+1)%3];try{localStorage.setItem('cfiTheme',t);}catch(e){}apply();};}
 bind('oHead','opts','header',v=>v==='1',v=>v===false?'0':'1');
-bind('oDx','opts','dx',v=>+v||0);bind('oDy','opts','dy',v=>+v||0);bind('oOut','opts','outline',v=>v==='1',v=>v?'1':'0');
+bind('oOut','opts','outline',v=>v==='1',v=>v?'1':'0');
 if(!S.inst.cert) $('instCard').open=true;
+
+// ---- printers
+const armDel=(btn,fn)=>{if(btn.dataset.arm){delete btn.dataset.arm;btn.textContent='Remove';fn();}else{btn.dataset.arm=1;btn.textContent='Sure?';setTimeout(()=>{delete btn.dataset.arm;btn.textContent='Remove';},3000);}};
+if(!Array.isArray(S.printers)||!S.printers.length){S.printers=[{name:'My printer',dx:+S.opts.dx||0,dy:S.opts.dy==null?0.1:+S.opts.dy,face:'',edge:''}];S.printer=0;}
+if(!(S.printer>=0&&S.printer<S.printers.length))S.printer=0;
+const pr=()=>S.printers[S.printer];
+const r2=v=>Math.round(v*100)/100;
+function loadHint(p){const f={up:'face UP',down:'face DOWN'}[p.face],ed={top:'top edge first',bottom:'bottom edge first'}[p.edge];
+  return (f||ed)?`Load labels <b>${[f,ed].filter(Boolean).join(', ')}</b>`:'<span>Loading direction not set</span>';}
+function renderPrinters(){
+  const opts=S.printers.map((p,k)=>`<option value="${k}">${esc(p.name||'Printer '+(k+1))}</option>`).join('');
+  $('pList').innerHTML=opts;$('pQuick').innerHTML=opts;$('pList').value=$('pQuick').value=String(S.printer);
+  const p=pr();$('pName').value=p.name||'';$('oDx').value=r2(p.dx||0);$('oDy').value=r2(p.dy||0);$('pFace').value=p.face||'';$('pEdge').value=p.edge||'';
+  $('pDel').disabled=S.printers.length<2;$('pHint').innerHTML=loadHint(p)+` · shift ${r2(p.dy||0)}″ down, ${r2(p.dx||0)}″ right`;
+}
+const pickPrinter=v=>{S.printer=+v;save();renderPrinters();flash(`Printing on ${pr().name}.`);};
+$('pList').onchange=ev=>pickPrinter(ev.target.value);$('pQuick').onchange=ev=>pickPrinter(ev.target.value);
+$('pName').oninput=ev=>{pr().name=ev.target.value;save();const t=esc(ev.target.value||'Printer '+(S.printer+1));$('pList').options[S.printer].innerHTML=t;$('pQuick').options[S.printer].innerHTML=t;};
+$('oDx').oninput=ev=>{pr().dx=+ev.target.value||0;save();renderPrinters();};
+$('oDy').oninput=ev=>{pr().dy=+ev.target.value||0;save();renderPrinters();};
+$('pFace').onchange=ev=>{pr().face=ev.target.value;save();renderPrinters();};
+$('pEdge').onchange=ev=>{pr().edge=ev.target.value;save();renderPrinters();};
+$('pAdd').onclick=()=>{S.printers.push({name:S.printers.length===1?'Work':'Printer '+(S.printers.length+1),dx:0,dy:0.1,face:'',edge:''});S.printer=S.printers.length-1;save();renderPrinters();$('pName').focus();$('pName').select();};
+$('pDel').onclick=()=>{if(S.printers.length<2)return;armDel($('pDel'),()=>{S.printers.splice(S.printer,1);S.printer=0;save();renderPrinters();flash('Printer removed.');});};
+$('mApply').onclick=()=>{const g=id=>$(id).value===''?null:+$(id).value,t=g('mT'),b=g('mB'),l=g('mL'),rr=g('mR');
+  if((t==null||b==null)&&(l==null||rr==null)){flash('Enter the top and bottom gaps (and/or left and right).',1);return;}
+  const p=pr();let msg=[];
+  if(t!=null&&b!=null){const d=(b-t)/2;p.dy=r2((p.dy||0)+d);msg.push(`${Math.abs(r2(d))}″ ${d>=0?'down':'up'}`);}
+  if(l!=null&&rr!=null){const d=(rr-l)/2;p.dx=r2((p.dx||0)+d);msg.push(`${Math.abs(r2(d))}″ ${d>=0?'right':'left'}`);}
+  ['mT','mB','mL','mR'].forEach(id=>$(id).value='');save();renderPrinters();flash(`${p.name}: moved ${msg.join(' and ')}. Print another test to confirm.`);};
+$('oTest').onclick=()=>{if(!window.jspdf){flash('PDF library is still loading.',1);return;}
+  const p=pr();savePdf(buildOrientationPdf(window.jspdf.jsPDF,p),`printer-test-${(p.name||'printer').replace(/[^\w-]+/g,'-')}.pdf`,'Test page ready. Print at 100% on plain paper.');};
 
 // ---- saved instructors & students
 if(!Array.isArray(S.cfis)){S.cfis=[];if(S.inst.name||S.inst.cert)S.cfis.push({...S.inst});}
@@ -56,7 +88,6 @@ $('iSave').onclick=()=>{if(!S.inst.name&&!S.inst.cert){flash('Enter a name or CF
 $('sSave').onclick=()=>{if(!S.stu.name){flash('Enter the student name first.',1);return;}
   const rec={name:S.stu.name.trim(),mm:S.stu.mm||''};const k=S.students.findIndex(s=>sameStu(s,rec));if(k>=0)S.students[k]=rec;else S.students.push(rec);
   S.students.sort((a,b)=>a.name.localeCompare(b.name));save();renderLists();flash(k>=0?'Student updated.':'Student saved.');};
-const armDel=(btn,fn)=>{if(btn.dataset.arm){delete btn.dataset.arm;btn.textContent='Remove';fn();}else{btn.dataset.arm=1;btn.textContent='Sure?';setTimeout(()=>{delete btn.dataset.arm;btn.textContent='Remove';},3000);}};
 $('iDel').onclick=()=>armDel($('iDel'),()=>{S.cfis=S.cfis.filter(c=>!sameInst(c,S.inst));save();renderLists();flash('Instructor removed from the list.');});
 $('sDel').onclick=()=>armDel($('sDel'),()=>{S.students=S.students.filter(s=>!sameStu(s,S.stu));save();renderLists();flash('Student removed from the list.');});
 ['iName','iCert','sName'].forEach(id=>$(id).addEventListener('input',renderLists));
@@ -188,18 +219,23 @@ $('clr').onclick=()=>{const b=$('clr');if(b.dataset.arm){S.pages[S.cur]=blankPag
 
 let dl=null;
 (async()=>{try{if(window.claude&&claude.use) dl=await claude.use('downloads');}catch(e){}})();
-$('pdf').onclick=async()=>{
-  if(!window.jspdf){flash('PDF library is still loading. Try again in a moment.',1);return;}
-  const {doc,count}=buildPdf(window.jspdf.jsPDF,S.pages,S.inst,S.opts,byCode);
-  if(!count&&!S.opts.outline){flash('No endorsements placed yet.',1);return;}
-  const blob=doc.output('blob'),name=`endorsement-labels-${today()}.pdf`;
+async function savePdf(doc,name,okMsg){
+  const blob=doc.output('blob');
   try{
-    if(dl){await dl.save({filename:name,data:blob});flash(`PDF ready: ${count} label${count===1?'':'s'}. Print at 100% (Actual size).`);return;}
+    if(dl){await dl.save({filename:name,data:blob});flash(okMsg);return;}
     const url=URL.createObjectURL(blob);const w=window.open(url,'_blank');
     if(!w){const a=document.createElement('a');a.href=url;a.download=name;a.click();}
-    flash('PDF opened. Print it at 100% (Actual size), not "Fit to page".');
+    flash(okMsg);
   }catch(err){flash(err&&err.code==='declined'?'Download cancelled.':'This view could not save the file. Open the page full screen and try again.',1);}
+}
+$('pdf').onclick=async()=>{
+  if(!window.jspdf){flash('PDF library is still loading. Try again in a moment.',1);return;}
+  const p=pr(),o={...S.opts,dx:p.dx||0,dy:p.dy||0};
+  const {doc,count}=buildPdf(window.jspdf.jsPDF,S.pages,S.inst,o,byCode);
+  if(!count&&!S.opts.outline){flash('No endorsements placed yet.',1);return;}
+  const f={up:'face up',down:'face down'}[p.face],ed={top:'top edge first',bottom:'bottom edge first'}[p.edge];
+  await savePdf(doc,`endorsement-labels-${today()}.pdf`,`PDF ready for ${p.name}: ${count} label${count===1?'':'s'}. Print at 100%.${(f||ed)?' Load the sheet '+[f,ed].filter(Boolean).join(', ')+'.':''}`);
 };
-renderAll();renderLists();
+renderAll();renderLists();renderPrinters();
 document.fonts&&document.fonts.ready.then(fit);
 }

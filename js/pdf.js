@@ -98,4 +98,28 @@ function buildPdf(jsPDF, pages, inst, opts, byCode){
   }
   return {doc,count};
 }
-if(typeof module!=='undefined') module.exports={endoOf,buildPdf,resolveText,fields,phKey,AV,headLine,footWho,fmtDate,refLabel};
+function buildOrientationPdf(jsPDF,pr){
+  const doc=new jsPDF({unit:'in',format:'letter',orientation:'portrait'});
+  const dx=+pr.dx||0,dy=+pr.dy||0;
+  doc.setDrawColor(160);doc.setLineWidth(0.01);
+  for(let i=0;i<10;i++){const col=i%2,row=Math.floor(i/2),x=AV.left+col*AV.colPitch+dx,y=AV.top+row*AV.rowPitch+dy;
+    doc.roundedRect(x,y,AV.w,AV.h,0.06,0.06);doc.setTextColor(200);doc.setFont('helvetica','bold');doc.setFontSize(40);doc.text(String(i+1),x+AV.w/2,y+AV.h/2,{align:'center',baseline:'middle'});}
+  doc.setTextColor(0);doc.setDrawColor(0);doc.setFillColor(0);
+  // top arrow
+  doc.triangle(4.25,0.08,4.0,0.38,4.5,0.38,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('TOP',4.62,0.3);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);
+  doc.text('Printer: '+pdfSafe(pr.name||''),0.2,0.25);
+  // instructions box in label 5-6 row middle
+  const bx=0.9,by=4.75,bw=6.7,bh=1.5;doc.setFillColor(255);doc.setDrawColor(0);doc.setLineWidth(0.015);doc.roundedRect(bx,by,bw,bh,0.08,0.08,'FD');
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('Orientation & alignment test',bx+0.2,by+0.32);
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);
+  const L=['Printed on the same side as your X  ->  load label sheets FACE UP. Other side  ->  FACE DOWN.',
+    'TOP arrow at the X end  ->  TOP edge goes in first. At the other end  ->  BOTTOM edge first.',
+    'Alignment: hold this page over a label sheet against a light. The boxes should sit on the stickers.',
+    'Print at 100% / Actual size. Set the results under Printers & alignment.'];
+  L.forEach((t,k)=>doc.text(t,bx+0.2,by+0.62+k*0.22));
+  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('BOTTOM',4.25,10.85,{align:'center'});
+  return doc;
+}
+if(typeof module!=='undefined') module.exports={buildOrientationPdf,endoOf,buildPdf,resolveText,fields,phKey,AV,headLine,footWho,fmtDate,refLabel};

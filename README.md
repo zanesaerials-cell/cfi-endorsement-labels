@@ -14,6 +14,9 @@ A free web tool for flight instructors to make logbook endorsement stickers on *
 
 ## Printing tips
 
+Save each printer you use (e.g. Home, Work) under *Printers & alignment*. Each keeps its own shift and loading direction. The orientation test page shows which side and edge to load, and "Fix the shift from a test print" calculates the shift from four measurements.
+
+
 1. In the PDF viewer, print at 100% / "Actual size", not "Fit to page".
 2. The layout is shifted 0.10″ down by default to correct the common case of printers placing the page slightly high. Turn on label outlines, print on plain paper, hold it over a label sheet, and adjust the nudge under *Print options & alignment* if your printer differs.
 
